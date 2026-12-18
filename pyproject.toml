@@ -1,0 +1,41 @@
+[project]
+name = "driftwatt"
+version = "0.1.0"
+description = "Day-ahead electricity demand forecasting for Great Britain"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "optuna>=4,<5",
+    "pandas>=2.2,<3",
+    "pandera[pandas]>=0.26,<0.30",
+    "psycopg[binary]>=3.2,<4",
+    "scikit-learn>=1.6,<2",
+    "torch>=2.6,<3",
+    "tzdata",
+    "xgboost>=2.1,<4",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff", "mypy"]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[[tool.mypy.overrides]]
+module = ["pandas.*", "sklearn.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["postgres: integration tests requiring DRIFTWATT_TEST_DSN"]

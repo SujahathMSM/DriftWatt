@@ -1,0 +1,139 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mlflow
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: archive
+  annotations: {argocd.argoproj.io/sync-options: "Prune=false,Delete=false"}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 10Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: postgres}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {fsGroup: 70, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: postgres
+          ports: [{containerPort: 5432}]
+          image: postgres:18-alpine
+          securityContext: {runAsUser: 70, runAsGroup: 70, allowPrivilegeEscalation: false}
+          env:
+            - {name: POSTGRES_USER, value: dw_owner}
+            - {name: POSTGRES_DB, value: postgres}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: credentials, key: admin}}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, dw_owner, -d, postgres]}
+          resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {memory: 768Mi}}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: postgres}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: mlflow}
+spec:
+  selector: {app: mlflow}
+  ports: [{port: 5000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: mlflow}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: mlflow}}
+  template:
+    metadata: {labels: {app: mlflow}}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: mlflow
+          ports: [{containerPort: 5000}]
+          image: driftwatt-worker
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          command: [python, -m, mlflow, server]
+          args:
+            - --host=0.0.0.0
+            - --port=5000
+            - --workers=1
+            - --backend-store-uri=sqlite:////registry/tracking.db
+            - --serve-artifacts
+            - --artifacts-destination=/registry/files
+            - --allowed-hosts=mlflow:5000,localhost:5000,127.0.0.1:5000
+          readinessProbe:
+            httpGet:
+              port: 5000
+              path: /health
+              httpHeaders: [{name: Host, value: "mlflow:5000"}]
+          resources: {requests: {cpu: 100m, memory: 384Mi}, limits: {memory: 2Gi}}
+          volumeMounts: [{name: data, mountPath: /registry}]
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: mlflow}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: init-store
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 4
+  template:
+    metadata: {labels: {app: worker}}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: init
+          image: driftwatt-worker
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          command: [python, -m, driftwatt.operations.local_init]
+          env:
+            - name: PGPASSWORD
+              valueFrom: {secretKeyRef: {name: credentials, key: admin}}
+            - {name: PGHOST, value: postgres}
+            - {name: PGDATABASE, value: postgres}
+            - {name: PGUSER, value: dw_owner}
+            - name: DRIFTWATT_DSN
+              valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+            - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+            - name: DW_READ_DSN
+              valueFrom: {secretKeyRef: {name: credentials, key: reader}}

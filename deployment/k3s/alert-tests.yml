@@ -1,0 +1,32 @@
+rule_files: [rules.yml]
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'driftwatt_trigger{service="driftwatt"}'
+        values: '1+0x4 0+0x3'
+      - series: 'driftwatt_job_ok{job="ingest"}'
+        values: '0+0x10 1+0x2'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: RetrainingSignal
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: RetrainingSignal
+        exp_alerts:
+          - exp_labels: {severity: warning, service: driftwatt}
+            exp_annotations: {summary: "Review weekly drift, error and the latest retraining decision"}
+      - eval_time: 6m
+        alertname: RetrainingSignal
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: JobFailure
+        exp_alerts:
+          - exp_labels: {severity: warning, job: ingest}
+            exp_annotations: {summary: "Inspect the latest ingest event"}
+      - eval_time: 12m
+        alertname: JobFailure
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: FirstForecastMissing
+        exp_alerts: []

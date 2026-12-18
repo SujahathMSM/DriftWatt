@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: driftwatt
+resources:
+  - stores.yaml
+  - api.yaml
+  - jobs.yaml
+  - monitoring.yaml
+  - network.yaml
+images:
+  - name: driftwatt-api
+    newName: driftwatt.local/api
+    newTag: bde7f7dfc9625ff6
+  - name: driftwatt-worker
+    newName: driftwatt.local/worker
+    newTag: bde7f7dfc9625ff6
+configMapGenerator:
+  - name: prometheus-config
+    files: [prometheus.yml, rules.yml]
+  - name: grafana-source
+    files: [source.yaml]
+  - name: grafana-provider
+    files: [provider.yaml]
+  - name: grafana-dashboard
+    files: [dashboard.json]

@@ -1,0 +1,284 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingest
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "45 7 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: ingest
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [ingest]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: weather
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "0 8 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: weather
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [weather]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: forecast
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "0 9 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: forecast
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [forecast]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: score
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "45 0 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: score
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [score]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: drift
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "15 2 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: drift
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [drift]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: retrain
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "15 3 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: retrain
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [retrain]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rollback
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "0 0 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  suspend: true
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: rollback
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: driftwatt-worker
+              args: [rollback]
+              env:
+                - name: DRIFTWATT_DSN
+                  valueFrom: {secretKeyRef: {name: credentials, key: writer}}
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+spec:
+  schedule: "30 4 * * *"
+  timeZone: Europe/London
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+      template:
+        metadata: {labels: {app: worker}}
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: Never
+          securityContext: {fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+          containers:
+            - name: backup
+              resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {cpu: "2", memory: 2Gi}}
+              image: postgres:18-alpine
+              securityContext: {runAsUser: 10001, allowPrivilegeEscalation: false}
+              env:
+                - name: PGPASSWORD
+                  valueFrom: {secretKeyRef: {name: credentials, key: admin}}
+                - {name: PGHOST, value: postgres}
+                - {name: PGDATABASE, value: postgres}
+                - {name: PGUSER, value: dw_owner}
+              command: [sh, -ec]
+              args:
+                - |
+                  file=/backup/$(date -u +%F).dump
+                  pg_dump -Fc -f "$file.part"
+                  pg_restore -l "$file.part" >/dev/null
+                  mv "$file.part" "$file"
+              volumeMounts: [{name: archive, mountPath: /backup}]
+          initContainers:
+            - name: backup-registry
+              image: driftwatt-worker
+              securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+              command: [python, -m, driftwatt.operations.backup]
+              volumeMounts:
+                - {name: data, mountPath: /registry}
+                - {name: archive, mountPath: /backup}
+          volumes:
+            - {name: archive, persistentVolumeClaim: {claimName: archive}}
+            - {name: data, persistentVolumeClaim: {claimName: mlflow}}

@@ -1,0 +1,91 @@
+name: DriftWatt
+"on":
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish both smoke-tested images to GHCR from main
+        type: boolean
+        default: false
+        required: true
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install uv==0.11.19
+      - run: uv sync --project ops --locked
+      - run: |
+          uv run --project ops --locked ruff check .
+          uv run --project ops --locked ruff format --check .
+          uv run --project ops --locked mypy src
+          kubectl kustomize deployment/k3s > /dev/null
+          uv run --project ops --locked python scripts/audit_release.py
+      - name: Isolated PostgreSQL and full forecasting lifecycle
+        run: |
+          export POSTGRES_PASSWORD=$(python -c 'import secrets;print(secrets.token_hex(32))')
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          docker run --rm -d --name store -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD postgres:18-alpine
+          trap 'docker rm -f store' EXIT
+          for i in {1..40}; do
+            if docker exec store pg_isready -h 127.0.0.1 -U postgres; then break; fi
+            sleep 1
+          done
+          docker exec store pg_isready -h 127.0.0.1 -U postgres
+          export DRIFTWATT_TEST_DSN="host=127.0.0.1 port=55432 dbname=postgres user=postgres password=$POSTGRES_PASSWORD"
+          export DRIFTWATT_COMMIT="$GITHUB_SHA"
+          uv run --project ops --locked python -m pytest -q tests ops/tests
+  images:
+    if: github.event_name != 'workflow_dispatch' || github.ref != 'refs/heads/main' || !inputs.publish
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build both images and check startup
+        run: bash scripts/check-images.sh
+  publish:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and smoke-test the release images
+        run: bash scripts/check-images.sh
+      - name: Publish verified commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for target in api worker; do
+            image="ghcr.io/${GITHUB_REPOSITORY,,}-$target:$GITHUB_SHA"
+            docker tag "driftwatt-$target:ci-$GITHUB_SHA" "$image"
+            docker push "$image"
+            digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$image" |
+              grep -F "${image%:*}@sha256:" | head -n 1)
+            test -n "$digest"
+            echo "$digest" >> "$GITHUB_STEP_SUMMARY"
+          done

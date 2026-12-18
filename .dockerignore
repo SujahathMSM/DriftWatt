@@ -1,0 +1,13 @@
+**
+!pyproject.toml
+!README.md
+!ops/
+!ops/pyproject.toml
+!ops/uv.lock
+!ops/policy.json
+!src/
+!src/driftwatt/
+!src/driftwatt/**/*.py
+!src/driftwatt/**/*.sql
+!src/driftwatt/*.py
+!src/driftwatt/*.sql

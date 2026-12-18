@@ -1,0 +1,38 @@
+groups:
+  - name: driftwatt
+    rules:
+      - alert: NdfDelayed
+        expr: driftwatt_ndf_pending == 1
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Local errors available, benchmark retry pending"}
+      - alert: DriftWattUnavailable
+        expr: up{service="driftwatt"} == 0
+        for: 3m
+        labels: {severity: critical}
+        annotations: {summary: "Check API readiness and the database connection"}
+      - alert: JobFailure
+        expr: driftwatt_job_ok == 0
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "Inspect the latest {{ $labels.job }} event"}
+      - alert: ForecastOverdue
+        expr: time() - driftwatt_success_seconds{job="forecast"} > 93600
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "Check the last forecast, input timestamps and CronJob events"}
+      - alert: FirstForecastMissing
+        expr: absent(driftwatt_success_seconds{job="forecast"})
+        for: 26h
+        labels: {severity: critical}
+        annotations: {summary: "No first forecast within 26 hours of starting monitoring"}
+      - alert: MonitoringStale
+        expr: time() - driftwatt_success_seconds{job=~"score|drift|ingest|weather|retrain"} > 93600
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "No recent successful {{ $labels.job }} run"}
+      - alert: RetrainingSignal
+        expr: driftwatt_trigger == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Review weekly drift, error and the latest retraining decision"}

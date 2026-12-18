@@ -1,0 +1,15 @@
+{
+  "validation_sha256": "f807145d905b9c2ecbb8397bd7a5f61af7248300dcb6b3559409d516e4b23dfd",
+  "weekly_mae": 2478.871130952381,
+  "model_mae": 2823.9089683896023,
+  "drift": 0.4314894657421435,
+  "bias": 1675.5809852236791,
+  "margin": 0.03350183389145636,
+  "latency_ms": 1000.0,
+  "params": {
+    "n_estimators": 120,
+    "max_depth": 7,
+    "learning_rate": 0.06490737162933417,
+    "min_child_weight": 12
+  }
+}

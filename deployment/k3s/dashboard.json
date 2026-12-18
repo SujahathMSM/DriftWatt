@@ -1,0 +1,197 @@
+{
+  "uid": "driftwatt",
+  "title": "DriftWatt · GB demand",
+  "schemaVersion": 39,
+  "refresh": "1m",
+  "timezone": "Europe/London",
+  "time": {
+    "from": "now-14d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Forecast MAE and RMSE",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dw"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: MW"
+        }
+      },
+      "targets": [
+        {
+          "expr": "driftwatt_mae",
+          "refId": "A",
+          "legendFormat": "MAE"
+        },
+        {
+          "expr": "driftwatt_rmse",
+          "refId": "B",
+          "legendFormat": "RMSE"
+        },
+        {
+          "expr": "driftwatt_rolling_mae",
+          "refId": "C",
+          "legendFormat": "7-day MAE"
+        },
+        {
+          "expr": "driftwatt_error_limit",
+          "refId": "D",
+          "legendFormat": "Error threshold"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Daily bias in MW",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dw"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix: MW"
+        }
+      },
+      "targets": [
+        {
+          "expr": "driftwatt_bias",
+          "refId": "A",
+          "legendFormat": "Bias"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Weekly feature drift",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dw"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "expr": "driftwatt_drift",
+          "refId": "A",
+          "legendFormat": "Drift"
+        },
+        {
+          "expr": "driftwatt_drift_limit",
+          "refId": "B",
+          "legendFormat": "Drift threshold"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Latest job outcome",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dw"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1
+        }
+      },
+      "targets": [
+        {
+          "expr": "driftwatt_job_ok",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Time since last success",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dw"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "expr": "time() - driftwatt_success_seconds",
+          "refId": "A",
+          "legendFormat": "{{job}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "API responses per second",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "dw"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(driftwatt_http_requests_total[5m]))",
+          "refId": "A",
+          "legendFormat": "HTTP {{status}}"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 468" role="img">
+<title>Eight largest mean absolute XGBoost SHAP values in megawatts</title>
+<rect width="860" height="468" fill="#f6f8fa" rx="14"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="#162d43">
+<text x="28" y="41" font-size="24" font-weight="700">What moved XGBoost forecasts?</text>
+<text x="28" y="68" font-size="15">Mean absolute TreeSHAP contribution in MW · September to November 2026</text>
+<text x="28" y="110" font-size="16">Demand 7 days earlier</text>
+<rect x="233" y="94" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="94" width="490.00" height="21" rx="3" fill="#00756e"/>
+<text x="830" y="110" text-anchor="end" font-size="16" font-weight="600">2,903.4</text>
+<text x="28" y="151" font-size="16">Demand 2 days earlier</text>
+<rect x="233" y="135" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="135" width="197.53" height="21" rx="3" fill="#00756e"/>
+<text x="830" y="151" text-anchor="end" font-size="16" font-weight="600">1,170.4</text>
+<text x="28" y="192" font-size="16">Year cosine</text>
+<rect x="233" y="176" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="176" width="88.05" height="21" rx="3" fill="#446897"/>
+<text x="830" y="192" text-anchor="end" font-size="16" font-weight="600">521.7</text>
+<text x="28" y="233" font-size="16">Year sine</text>
+<rect x="233" y="217" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="217" width="68.44" height="21" rx="3" fill="#446897"/>
+<text x="830" y="233" text-anchor="end" font-size="16" font-weight="600">405.5</text>
+<text x="28" y="274" font-size="16">Hour sine</text>
+<rect x="233" y="258" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="258" width="59.90" height="21" rx="3" fill="#446897"/>
+<text x="830" y="274" text-anchor="end" font-size="16" font-weight="600">355.0</text>
+<text x="28" y="315" font-size="16">Sunday</text>
+<rect x="233" y="299" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="299" width="53.14" height="21" rx="3" fill="#446897"/>
+<text x="830" y="315" text-anchor="end" font-size="16" font-weight="600">314.9</text>
+<text x="28" y="356" font-size="16">Saturday</text>
+<rect x="233" y="340" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="340" width="51.88" height="21" rx="3" fill="#446897"/>
+<text x="830" y="356" text-anchor="end" font-size="16" font-weight="600">307.4</text>
+<text x="28" y="397" font-size="16">Hour cosine</text>
+<rect x="233" y="381" width="490" height="21" rx="3" fill="#e2e9ef"/>
+<rect x="233" y="381" width="40.64" height="21" rx="3" fill="#446897"/>
+<text x="830" y="397" text-anchor="end" font-size="16" font-weight="600">240.8</text>
+<a href="https://www.elexon.co.uk/bsc/data/balancing-mechanism-reporting-agent/copyright-licence-bmrs-data/">
+<text x="28" y="447" font-size="13">Contains BMRS data © Elexon Limited copyright and database right 2025–2026.</text></a></g></svg>

@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: Service
+metadata: {name: api}
+spec:
+  selector: {app: api}
+  ports: [{port: 8000}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: preview}
+spec:
+  selector: {app: api}
+  ports: [{port: 8000}]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata: {name: check-preview}
+spec:
+  metrics:
+    - name: database-readiness
+      interval: 15s
+      count: 5
+      failureLimit: 0
+      successCondition: result == "ready"
+      provider:
+        web:
+          url: http://preview.driftwatt.svc:8000/readyz
+          timeoutSeconds: 6
+          jsonPath: "{$.status}"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata: {name: api, annotations: {argocd.argoproj.io/sync-wave: "2"}}
+spec:
+  replicas: 4
+  revisionHistoryLimit: 3
+  progressDeadlineSeconds: 420
+  progressDeadlineAbort: true
+  selector:
+    matchLabels: {app: api}
+  strategy:
+    canary:
+      canaryService: preview
+      maxSurge: 1
+      maxUnavailable: 0
+      steps:
+        - setWeight: 25
+        - analysis:
+            templates: [{templateName: check-preview}]
+        - setWeight: 50
+        - pause: {duration: 120s}
+        - analysis:
+            templates: [{templateName: check-preview}]
+  template:
+    metadata:
+      labels: {app: api}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: api
+          image: driftwatt-api
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          env:
+            - name: DRIFTWATT_DSN
+              valueFrom: {secretKeyRef: {name: credentials, key: reader}}
+          resources: {requests: {cpu: 25m, memory: 96Mi}, limits: {memory: 256Mi}}
+          ports: [{containerPort: 8000}]
+          livenessProbe:
+            httpGet: {port: 8000, path: /healthz}
+          readinessProbe:
+            httpGet: {port: 8000, path: /readyz}
+            timeoutSeconds: 6
