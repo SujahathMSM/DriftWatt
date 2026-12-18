@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- ../k3s
+images:
+- name: driftwatt.local/api
+  newName: ghcr.io/sujahathmsm/driftwatt-api
+  digest: sha256:6841db397163bdc4debd947b3cbcc9d02295835b4cdc22124ca22a04773a8419
+- name: driftwatt.local/worker
+  newName: ghcr.io/sujahathmsm/driftwatt-worker
+  digest: sha256:35e5eaa0a0a3b86f1b2566f02ca268a67ce233798eb1a8fad892b698e6f60fbf

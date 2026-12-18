@@ -4,7 +4,7 @@ metadata:
   name: driftwatt
   namespace: argocd
 spec:
-  project: default
+  project: driftwatt
   source:
     repoURL: null
     targetRevision: main

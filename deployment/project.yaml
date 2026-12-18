@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: driftwatt
+  namespace: argocd
+spec:
+  description: DriftWatt workloads on the local cluster
+  sourceRepos:
+    - https://github.com/SujahathMSM/DriftWatt.git
+  destinations:
+    - namespace: driftwatt
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: Service}
+    - {group: "", kind: PersistentVolumeClaim}
+    - {group: apps, kind: Deployment}
+    - {group: batch, kind: Job}
+    - {group: batch, kind: CronJob}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: argoproj.io, kind: AnalysisTemplate}
+    - {group: argoproj.io, kind: Rollout}

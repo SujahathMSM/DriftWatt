@@ -2,6 +2,7 @@
 
 import shutil
 import subprocess
+from pathlib import Path
 
 import pytest
 import yaml
@@ -47,3 +48,36 @@ def test_redacted_repository_checks():
     for value in [b"ghp_" + b"x" * 35, b"password='" + b"a" * 20 + b"'", b"192." + b"168.1.106"]:
         assert findings("test.py", value)
     assert not findings("data/snapshots/phase3.dvc", b"outs: []")
+
+
+def test_live_release_is_reproducible_and_scoped(tmp_path):
+    project = yaml.safe_load(Path("deployment/project.yaml").read_bytes())["spec"]
+    app = yaml.safe_load(Path("deployment/application.yaml").read_bytes())
+    source = app["spec"]["source"]
+    assert project["sourceRepos"] == [source["repoURL"]]
+    assert project["destinations"] == [app["spec"]["destination"]]
+    assert app["spec"]["project"] == "driftwatt"
+    assert source["targetRevision"] == "main"
+    assert source["path"] == "deployment/release"
+    assert not project["clusterResourceWhitelist"]
+    allowed = {(x["group"], x["kind"]) for x in project["namespaceResourceWhitelist"]}
+    assert ("", "Secret") not in allowed
+    assert all("*" not in item for item in allowed)
+    render = subprocess.check_output(["kubectl", "kustomize", source["path"]])
+    manifests = list(yaml.safe_load_all(render))
+    for item in manifests:
+        assert item["metadata"]["namespace"] == "driftwatt"
+        assert (item["apiVersion"].rpartition("/")[0], item["kind"]) in allowed
+    overlay = yaml.safe_load(Path(source["path"], "kustomization.yaml").read_bytes())
+    digests = {i["name"]: i["digest"] for i in overlay["images"]}
+    shutil.copy("deployment/application.template.yaml", tmp_path)
+    prepare(
+        "SujahathMSM/DriftWatt",
+        digests["driftwatt.local/api"],
+        digests["driftwatt.local/worker"],
+        tmp_path,
+        automated=True,
+    )
+    assert yaml.safe_load((tmp_path / "application.yaml").read_bytes()) == app
+    assert yaml.safe_load((tmp_path / "release/kustomization.yaml").read_bytes()) == overlay
+    assert app["spec"]["syncPolicy"]["automated"] == {"prune": False, "selfHeal": True}

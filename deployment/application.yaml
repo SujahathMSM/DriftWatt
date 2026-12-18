@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: driftwatt
+  namespace: argocd
+spec:
+  project: driftwatt
+  source:
+    repoURL: https://github.com/SujahathMSM/DriftWatt.git
+    targetRevision: main
+    path: deployment/release
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: driftwatt
+  ignoreDifferences:
+  - group: ''
+    kind: Service
+    jqPathExpressions:
+    - .spec.selector."rollouts-pod-template-hash"
+  syncPolicy:
+    syncOptions:
+    - RespectIgnoreDifferences=true
+    automated:
+      prune: false
+      selfHeal: true

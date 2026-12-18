@@ -9,7 +9,9 @@ import yaml
 DEPLOYMENT = Path(__file__).resolve().parents[1] / "deployment"
 
 
-def prepare(repository: str, api: str, worker: str, root: Path = DEPLOYMENT) -> None:
+def prepare(
+    repository: str, api: str, worker: str, root: Path = DEPLOYMENT, *, automated: bool = False
+) -> None:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*", repository):
         raise ValueError("Use the GitHub owner/repository name")
     images = []
@@ -33,6 +35,8 @@ def prepare(repository: str, api: str, worker: str, root: Path = DEPLOYMENT) -> 
     }
     app = yaml.safe_load((root / "application.template.yaml").read_bytes())
     app["spec"]["source"]["repoURL"] = f"https://github.com/{repository}.git"
+    if automated:
+        app["spec"]["syncPolicy"]["automated"] = {"prune": False, "selfHeal": True}
     directory = root / "release"
     directory.mkdir(exist_ok=True)
     for path, obj in (
@@ -47,6 +51,9 @@ if __name__ == "__main__":
     parser.add_argument("repository", help="GitHub owner/repository")
     parser.add_argument("--api", required=True)
     parser.add_argument("--worker", required=True)
+    parser.add_argument(
+        "--automated", action="store_true", help="Enable reconciliation after manual verification"
+    )
     args = parser.parse_args()
-    prepare(args.repository, args.api, args.worker)
+    prepare(args.repository, args.api, args.worker, automated=args.automated)
     print("Review deployment/application.yaml and deployment/release before committing.")
