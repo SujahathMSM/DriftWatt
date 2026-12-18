@@ -11,8 +11,8 @@ Updated 18 December 2026 in Sri Lanka. The private k3s deployment and isolated c
 ## Operations and QA
 
 - Phase 4 completed locally. DVC pinned 200 files. MLflow versions 1 and 2 are research models, version 3 is quarantined. Policy calibration uses the four existing development windows. Weekly is the initial live incumbent.
-- Phase 5 verified on Ubuntu. The API and worker run from privately imported images. The worker needed a verified uncompressed OCI export. Hosted CI and image publication remain untested.
-- Phase 6 deployed directly to single-node k3s. Argo Rollouts aborted an isolated candidate at 25%. Four stable replicas recovered and the live revision stayed unchanged. Argo CD reconciliation is pending repository authorization.
+- Phase 5 verified locally and on hosted Linux runners. Both images were published to GHCR with source SHA tags and pinned by manifest digest.
+- Phase 6 deployed directly to single-node k3s. Argo Rollouts aborted an isolated candidate at 25%. Four stable replicas recovered and the live revision stayed unchanged. Argo CD Core now reads the public GitOps overlay. The cross-image rollback rehearsal passed.
 - Phase 7 runs on Ubuntu. Windows stopped cleanly before activating the seven London schedules. The rollback template stays suspended. Seven alert rules loaded. The 31-day simulated lifecycle is separate from live evidence.
 - The 09:00 London CronJob on 18 December produced the first live weekly forecast. Verified all 48 slots for 19 December through the API and matched the full record after a disposable database restore. No live score is available yet.
 - [QA results](docs/qa.md) and [operator commands](docs/operations.md) cover verification, backup, restart and deployment. The root lock and frozen modeling files are unchanged. See [interview notes](docs/phase-4-7-review.md).
@@ -64,8 +64,8 @@ The four snapshots are in ignored local storage. All were collected after the ap
 - Keep all six cities. Greater London dominates the provisional index. Assess this limitation in rolling-origin validation.
 - The NDF archive search is bounded to one day. Track coverage during outages.
 - Keep final test data separate from Optuna tuning and later promotion windows. Derive thresholds from backtests. Separate application rollout from model promotion.
-- Future deployment uses outbound Argo CD pulls from k3s. No public self-hosted runner. No paid resources. Verify AWS pricing, alerts and teardown before provisioning. SageMaker model registration requires managed-mode verification.
+- Delivery uses outbound Argo CD pulls from k3s. No public self-hosted runner. No paid resources. Verify AWS pricing, alerts and teardown before provisioning. SageMaker model registration requires managed-mode verification.
 
 ## Next
 
-Check the first score from 00:45 London on 20 December, then track at least 30 consecutive scored targets. Verify a populated restore on independent storage. Review privacy, repository visibility and licensing before publication. Keep AWS on hold for the separate cost and destroy review.
+Check the first score from 00:45 London on 20 December, then track at least 30 consecutive scored targets. Verify a populated restore on independent storage. Review licensing before granting reuse rights. Keep AWS on hold for the separate cost and destroy review.

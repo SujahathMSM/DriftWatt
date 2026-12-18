@@ -2,7 +2,7 @@
 
 **18 December 2026 · Windows regression suite and private Ubuntu k3s deployment**
 
-The private deployment passed the controller rollback drill. Docker Desktop recovered separately on Windows, with all five original containers verified. Hosted CI, registry publication, Argo CD reconciliation and a 30-day live record remain unverified. No public release, AWS resource or external notification was created.
+The private deployment passed the controller rollback drill. Docker Desktop recovered separately on Windows, with all five original containers verified. Hosted CI and GHCR publication passed. A 30-day live record is pending. No cloud training resources or external alert destination were configured.
 
 ## Release checks
 
@@ -18,6 +18,14 @@ An independent local clone installed both locked environments from the package c
 | Docker Desktop | Both standard targets built and unpacked. The CI script exercised the worker offline and obtained HTTP 200 from the read-only API after retrying one early empty reply. Separately verified 503 without a database and 422 for an invalid date. |
 | Disclosure review | Checked tracked content and reachable history for common credential formats and sensitive paths. Visually inspected the four local screenshots. The development history contains a personal email. Use only a reviewed snapshot with private metadata for public distribution. |
 | Dependency warnings | Starlette warns about its httpx test transport. Evidently emits a syntax warning for a regular expression on first import. Both are pending upstream dependency review. |
+
+## Hosted release evidence
+
+- The [first hosted run](https://github.com/SujahathMSM/DriftWatt/actions/runs/50342904643) passed 83 tests and both image smoke tests. The manual [registry publication](https://github.com/SujahathMSM/DriftWatt/actions/runs/50344270267) tested source revision `75e8b9de1772fb3d6075c2278530b3407555e4f8` and pushed the API and worker. Anonymous GHCR manifest responses matched both [committed digests](../deployment/release/kustomization.yaml). The [deployment commit](https://github.com/SujahathMSM/DriftWatt/actions/runs/50345794110) passed CI separately.
+- The preflight saved a private PostgreSQL dump, a hash of the served forecast and the identities of five bound volumes. The project permits a single Git source and namespace with an explicit list of resource kinds.
+- The first cross-image drill aborted correctly, but the stricter verifier rejected a JSON-quoted readiness value. Added tests for both exact representations, a misleading negative string and a transport failure. The rerun recorded a failed `database-readiness` measurement in `dw-drill-9ad32e7a-7c5585b455-2-1` at 25%. The controller scaled candidate `7c5585b455` to zero. The script restored four stable `7cc8854b58` pods, checked service readiness and removed the drill resources. The live API stayed on `774b9fdc64` throughout that exercise.
+- On the live API, revision 6c49ccdb78 passed five database-readiness checks at 25% and another five at 50%. All 60 sampled readiness requests succeeded. Four pods became ready on the pinned GHCR image. The forecast hash, five volume identities and seven active schedules were unchanged.
+- Running a worker CLI inside the registry container triggered two out-of-memory restarts. The original MLflow process group alone used approximately 96% of its 2 GiB limit. A disposable MLflow instance with background job execution disabled passed experiment creation, an artifact round trip and model registration. Peak usage was 521 MiB with no restarts. The worker CLI passed in a separate pod using its own job limits.
 
 ## Ubuntu release evidence
 
@@ -64,7 +72,7 @@ An independent local clone installed both locked environments from the package c
 | High · fixed | A failed benchmark fetch could prevent scoring even with valid INDO. | Transport outages now preserve local metrics and mark NDF pending. Invalid or conflicting source data still fails validation. |
 | Medium · fixed | Alert labels conflicted with the scrape job label and a fresh installation could raise a premature forecast alert. | Preserve exporter labels. Apply a 26-hour first-forecast grace period. Verified rule transitions with promtool. |
 | Medium · fixed | Backup YAML indentation and a duplicate Kustomize image field prevented rendering. | Corrected both. Added resource and schedule regression tests. |
-| Medium · fixed | A clean checkout lacks the large research files used to recompute calibration. | Gate tests use the checked-in policy everywhere. The local run additionally verifies it against the original validation data. Hosted CI still needs an actual run. |
+| Medium · fixed | A clean checkout lacks the large research files used to recompute calibration. | Gate tests use the checked-in policy everywhere. The local run additionally verifies it against the original validation data. The hosted run passed without access to local research artifacts. |
 | Medium · fixed | Windows kept a temporary restore database file locked. | Explicitly close the SQLite test connection. Both subsequent restore drills passed. |
 | Medium · open | Drift calibration uses only four independent week pairs. Unverified historical weather delivery prevents a consistent weather model. | Collect more cutoff-qualified evidence, keep existing thresholds provisional and assess future changes on new data. |
 | Medium · open | Backups share a host with primary storage. No DVC remote or off-host recovery drill. | Protect independent copies before relying on this installation. No backup retention automation outside the bounded local trial. |

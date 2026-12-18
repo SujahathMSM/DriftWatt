@@ -16,7 +16,7 @@ Suggested commit message — `feat: track data and model lineage and gate challe
 
 ## Phase 5 · API, containers and CI
 
-FastAPI reads immutable forecasts and scores from PostgreSQL. Separate API and worker images run on Ubuntu. Hosted CI and publication still need verification.
+FastAPI reads immutable forecasts and scores from PostgreSQL. Separate API and worker images run on Ubuntu. GitHub Actions tested both images on a hosted runner and published the approved source revision to GHCR.
 
 1. **Why precompute forecasts?** The cutoff defines one defensible answer for each target. Precomputation also lets API reads continue when upstream providers or the registry are offline.
 2. **What is the difference between liveness and readiness?** Liveness shows the API process can respond. Readiness queries the forecast table. A database outage removes the instance from ready traffic without forcing a restart loop.
@@ -30,12 +30,12 @@ Suggested commit message — `feat: serve daily forecasts and define hosted buil
 
 ## Phase 6 · GitOps and canary design
 
-Kustomize rendered the private release for direct deployment on k3s. Argo Rollouts managed the canary. Argo CD reconciliation remains a future step.
+Argo CD Core reads the digest-pinned Kustomize overlay from the public repository. Argo Rollouts manages the canary. The initial release used private preloaded images and serves as an offline fallback.
 
 1. **Why pull-based delivery behind CGNAT?** Argo CD initiates an outbound connection to Git and reconciles the desired state inside the cluster. CI requires no route into the home network.
 2. **How accurate are the canary weights?** Four replicas approximate one new pod at 25% and two at 50%. Connection reuse and uneven load can change actual request shares.
 3. **How is the new revision tested?** The preview Service targets the canary. Each analysis expects five readiness responses. That catches database connectivity faults. It cannot establish forecast quality.
-4. **How did you verify rollback?** I inverted a preview readiness check in an isolated Rollout. Argo rejected the second revision and scaled its pod to zero. The drill restored the original template and checked readiness, replica count and the unchanged live revision. A model rollback is a separate database operation tested in isolation.
+4. **How did you verify rollback?** I used a pinned GHCR API candidate and inverted a preview readiness check in an isolated Rollout. Argo rejected the second revision and scaled its pod to zero. The drill restored the original template and checked readiness, replica count and the unchanged live revision. A model rollback is a separate database operation tested in isolation.
 5. **Does a PVC provide disaster recovery?** A PVC can survive a pod restart. A single-node storage failure can destroy the PVC and local backups together. Recovery requires a separately protected copy and a proven restore.
 
 **CV bullet** · Deployed a four-replica forecasting API on k3s and verified Argo Rollouts aborted an isolated 25% canary while the live API stayed on its stable revision.

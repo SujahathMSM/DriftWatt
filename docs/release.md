@@ -1,6 +1,8 @@
 # Release and rollback
 
-The private installation runs from two images imported directly into k3s. The following GitHub workflow and Argo CD handoff are prepared for a future release. Hosted execution still needs verification.
+GitHub Actions builds and smoke-tests the API and worker. The [first publication](https://github.com/SujahathMSM/DriftWatt/actions/runs/50344270267) pushed both images to GHCR. A separate [reviewed deployment commit](https://github.com/SujahathMSM/DriftWatt/commit/37ba2fb1caf9c38fd78db94ba6cd876d5c680e76) selects both digests. Argo CD Core reads the release overlay over outbound HTTPS. Argo Rollouts manages the API canary. The model gate controls a separate release decision.
+
+**Trust boundary.** Publishing images does not switch the running containers. The reviewed overlay selects the release. Once automated sync is enabled, a change to the desired state on main can deploy before the push workflow finishes. Run verification on the proposed change and protect main before accepting external contributions. Never run untrusted workflows on the home node.
 
 ```mermaid
 flowchart TD
@@ -32,13 +34,14 @@ flowchart TD
 
 ```bash
 uv run --project ops --locked python scripts/prepare_gitops.py "$REPOSITORY" \
-  --api "$API_DIGEST" --worker "$WORKER_DIGEST"
+  --api "$API_DIGEST" --worker "$WORKER_DIGEST" --automated
 kubectl kustomize deployment/release
 git status --short
 ```
 
 4. Review the generated application and overlay, including first-time untracked files. The generator replaces only these two generated files. Verify the correct account, package visibility, pull credentials, namespace, storage, database roles, remaining rollout capacity and backups. The private base keeps its preloaded tags. The overlay pins every application container and backup init container by digest.
-5. After the reviewed overlay reaches main, follow [cluster bootstrap](operations.md#future-gitops-release-procedure). The application initially requires a manual sync. Compare the Argo CD diff against the running private release before granting reconciliation. Check controller health, working service endpoints, scheduled jobs and a dated forecast. Enable automated sync only after a successful handoff.
+5. Before the first handoff, follow [cluster bootstrap](operations.md#gitops-release-procedure). The generator defaults to manual sync when the flag is omitted. For subsequent releases, confirm the intended pins and the successful checks before merging the overlay. Argo CD watches the release path and its base, not the bootstrap Application or AppProject objects. Review and apply changes to those two objects separately.
+6. Check both analysis runs, four ready API pods, all five persistent volume identities, one immutable forecast and the seven active schedules. If a regression occurs, revert the image pins in Git. Publishing another tag alone leaves the desired digests unchanged.
 
 ## Model promotion is independent of the API rollout
 

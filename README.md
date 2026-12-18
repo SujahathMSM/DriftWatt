@@ -148,8 +148,8 @@ These development results exclude late weather. The separate final quarter was e
 
 ## Delivery and limitations
 
-- Pull requests and pushes to main verify the code and smoke-test both images. Publishing to GHCR requires a manual release. Hosted execution and Argo CD reconciliation remain to be verified.
-- The current deployment uses privately imported images. Local persistent volumes and backups share one host. External alert delivery and off-host recovery are pending.
+- [GitHub Actions](https://github.com/SujahathMSM/DriftWatt/actions/workflows/verify.yml) verifies the code and smoke-tests both images. Manual [GHCR publication](https://github.com/SujahathMSM/DriftWatt/actions/runs/50344270267) and deployment are separate decisions. Argo CD reads the [digest-pinned release](deployment/release/kustomization.yaml) from Git.
+- The original private images remain available on the node for recovery. Local persistent volumes and backups share one host. External alert delivery and off-host recovery are pending.
 - The DVC pointer identifies 200 source files. Raw data and model weights stay out of Git. See [reproduction options](docs/reproduction.md) for a fresh run or an exact replay with the original files.
 - AWS pipeline work is planned. The current deployment uses no AWS resources.
 

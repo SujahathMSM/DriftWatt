@@ -30,7 +30,12 @@ spec:
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
-metadata: {name: api, annotations: {argocd.argoproj.io/sync-wave: "2"}}
+metadata:
+  name: api
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
+  labels:
+    app.kubernetes.io/part-of: driftwatt
+    app.kubernetes.io/component: api
 spec:
   replicas: 4
   revisionHistoryLimit: 3

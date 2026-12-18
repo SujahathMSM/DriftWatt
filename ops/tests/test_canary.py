@@ -36,9 +36,17 @@ def test_drill_isolation():
     assert f"{name}-preview." in metric["provider"]["web"]["url"]
 
 
-@pytest.mark.parametrize("status", ["Failed", "Error"])
+@pytest.mark.parametrize(
+    ("status", "value", "expected"),
+    [
+        ("Failed", "ready", True),
+        ("Failed", '"ready"', True),
+        ("Failed", "not ready", False),
+        ("Error", "ready", False),
+    ],
+)
 @pytest.mark.parametrize("via_ssh", [False, True])
-def test_drill_requires_failed_measurement(monkeypatch, status, via_ssh):
+def test_drill_requires_failed_measurement(monkeypatch, status, value, expected, via_ssh):
     source = rendered()
     applied = []
     deleted = []
@@ -90,21 +98,44 @@ def test_drill_requires_failed_measurement(monkeypatch, status, via_ssh):
             },
             "status": {
                 "phase": status,
-                "metricResults": [{"measurements": [{"phase": status, "value": "ready"}]}],
+                "metricResults": [
+                    {
+                        "name": "database-readiness",
+                        "measurements": [{"phase": status, "value": value}],
+                    }
+                ],
             },
         }
         return json.dumps({"items": [run]}).encode()
 
     argv = ["canary_drill.py", "--context", "mock"]
+    image = "ghcr.io/sujahathmsm/driftwatt-api@sha256:" + "a" * 64
     if via_ssh:
+        argv.extend(["--candidate-image", image])
         argv.extend(["--ssh-docker", "operator@home", "--host-key-alias", "known-host"])
     monkeypatch.setattr(sys, "argv", argv)
     monkeypatch.setattr(subprocess, "check_output", fake)
-    if status == "Error":
+    if not expected:
         with pytest.raises(RuntimeError, match="No confirmed"):
             canary_drill.main()
     else:
         canary_drill.main()
         assert patches[1][0]["value"] == applied[-1]["spec"]["template"]
+    if via_ssh:
+        candidate = patches[0][0]["value"]["spec"]["containers"][0]
+        assert candidate["image"] == image and candidate["imagePullPolicy"] == "IfNotPresent"
+        assert applied[-1]["spec"]["template"]["spec"]["containers"][0]["image"] != image
     assert len(applied) == 5
     assert deleted == [o["metadata"]["name"] for o in reversed(applied)]
+
+
+@pytest.mark.parametrize(
+    "image", ["ghcr.io/sujahathmsm/driftwatt-api:main", "other/api@sha256:" + "c" * 64]
+)
+def test_drill_rejects_unverified_candidate(monkeypatch, image):
+    monkeypatch.setattr(
+        sys, "argv", ["canary_drill.py", "--context", "mock", "--candidate-image", image]
+    )
+    with pytest.raises(SystemExit) as exc:
+        canary_drill.main()
+    assert exc.value.code == 2

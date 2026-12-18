@@ -22,7 +22,7 @@ To repeat the isolated canary drill from a client with an authorized SSH key, se
 python3 scripts/canary_drill.py --context default --ssh-docker "$DEST" --host-key-alias "$IDENTITY"
 ```
 
-The drill checks a failed measurement, controller abort, recovery and the unchanged live revision. For an actual incident on this direct deployment, inspect the revisions and restore the previous verified API image and matching manifest. Ensure the image is still imported on the node. Confirm readiness, rollout status and a dated forecast. No Git controller currently reverts manual changes.
+For a cross-image rehearsal, append `--candidate-image "ghcr.io/sujahathmsm/driftwatt-api@$API_DIGEST"` using a reviewed SHA-256 digest. Only the isolated second revision changes. The script requires a failed readiness measurement and controller abort, then checks four ready stable replicas, service readiness and the unchanged live revision. A transport error or an unexpected value fails the drill. For a live incident, follow the Git rollback procedure below.
 
 ## Windows trial (stopped)
 
@@ -115,9 +115,27 @@ The equivalent cluster command uses a suspended CronJob template.
 kubectl -n driftwatt create job --from=cronjob/rollback rollback-$(date +%s)
 ```
 
-## Future GitOps release procedure
+## GitOps release procedure
 
-This is an unexecuted deployment plan. Use a dedicated single-node k3s context with a default storage class, [Argo CD](https://argo-cd.readthedocs.io/en/stable/) and [Argo Rollouts](https://argo-rollouts.readthedocs.io/en/stable/) installed. The home cluster needs outbound access to Git and images. There is no inbound webhook, public Ingress or self-hosted runner.
+The single-node deployment uses [Argo CD Core](https://argo-cd.readthedocs.io/en/stable/operator-manual/installation/) and Argo Rollouts. There is no public webhook, dashboard port or self-hosted CI runner. The following snippets assume an authorized cluster context. For the containerized node use `docker exec -i driftwatt-k3s kubectl` and pipe local manifests through stdin to `-f -`. Use the release checkout to render Kustomize before sending it to the node.
+
+The MLflow deployment provides tracking, artifact storage and the model registry. Kubernetes CronJobs run training. Keep MLFLOW_SERVER_ENABLE_JOB_EXECUTION set to false to avoid allocating unused background workers inside the 2 GiB registry container. Run worker smoke tests in a disposable pod with the worker job limits. After a registry change, check readiness, restart count and memory usage. Use disposable storage for write tests.
+
+For a fresh installation of Core, verify the context, download the exact manifest used in the rehearsal and inspect its permissions. The checksum is for [v3.6.7](https://github.com/argoproj/argo-cd/releases/tag/v3.6.7). Reassess compatibility and security before upgrading. Never apply a floating installation URL.
+
+```bash
+set -eu
+kubectl config current-context
+mkdir -p .runtime
+cd .runtime
+curl -fsSL https://raw.githubusercontent.com/argoproj/argo-cd/803c55c4f03d8800ec228b9c24dd302c23df2ec1/manifests/core-install.yaml -o core-v3.6.7.yaml
+echo '4ef58c3726ada9932de025ac6891cf473e2aefacfbf4d70b63a44f287947094f  core-v3.6.7.yaml' | sha256sum -c -
+kubectl create namespace argocd
+kubectl -n argocd apply --server-side --dry-run=server -f core-v3.6.7.yaml
+kubectl -n argocd apply --server-side -f core-v3.6.7.yaml
+kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=600s
+cd ..
+```
 
 1. Follow the [manual release procedure](release.md). Use the generated digest overlay and application. The private base is for imported images. The release generator never applies resources.
 2. Confirm the intended context. For a **new cluster only**, create the namespace and its credentials once. The bootstrap sends the secret through stdin and refuses to overwrite it. Back it up securely outside Git.
@@ -128,13 +146,23 @@ This is an unexecuted deployment plan. Use a dedicated single-node k3s context w
    python3 scripts/cluster-secret.py
    ```
 
-3. For an existing cluster, retain its credentials and storage. Confirm that the desired workload names match, inspect the controller diff, and keep one scheduler. The generated Application starts in manual mode. Sync only after reviewing the resource changes, including the schema hook. Monitor the stores, schema job, API and workers in order.
+3. Keep existing credentials, claims and the single scheduler. Compare volume identities and save a verified backup before release. The project restricts the source repository, namespace and resource kinds. The checked-in Application enables self-healing and disables pruning. Initially omit its automated policy to allow inspection. Never submit a dry run that replaces an immutable completed Job. The Sync hook creates a fresh initialization job and reuses the existing roles.
 
    ```bash
    kubectl config current-context
-   kubectl apply --dry-run=server -k deployment/release
-   kubectl apply -f deployment/application.yaml
+   kubectl apply -f deployment/project.yaml
+   uv run --project ops --locked python -c 'import yaml; a=yaml.safe_load(open("deployment/application.yaml")); a["spec"]["syncPolicy"].pop("automated", None); print(yaml.safe_dump(a))' | kubectl apply -f -
+   kubectl -n argocd get application driftwatt
    kubectl -n driftwatt get pods,pvc,cronjobs,rollouts,analysisruns
+   ```
+
+   Verify the Git revision, actual diff and image availability. Request a manual sync of the reviewed revision in the authorized context. Wait for the operation to succeed, check both readiness analyses and verify the forecast data before applying the checked-in automated policy.
+
+   ```bash
+   kubectl -n argocd patch application driftwatt --type merge -p "{\"operation\":{\"sync\":{\"revision\":\"$REVIEWED_SHA\",\"prune\":false}}}"
+   kubectl -n argocd get application driftwatt -w
+   # Stop watching after checking the exact revision, Synced, Healthy and Succeeded.
+   kubectl apply -f deployment/application.yaml
    ```
 
 4. Verify the first release, then change the API image on a subsequent release. Four replicas approximate 25% and 50% canary weights. The regular Service includes both revisions. The preview Service selects the new revision. Two [web analyses](https://argo-rollouts.readthedocs.io/en/stable/analysis/web/) each require five ready responses, with a two-minute pause between stages. These probes test service readiness. Model quality is handled independently.
@@ -151,7 +179,7 @@ This is an unexecuted deployment plan. Use a dedicated single-node k3s context w
 
 Cluster diagnostics use `kubectl -n driftwatt port-forward svc/api 18761:8000` or `kubectl -n driftwatt port-forward svc/grafana 13000:3000`. Check CronJob history separately for backup failures. Cluster backups use a separate PVC on the same node. Copy verified backups off-host, monitor free space and define retention before prolonged use. A lost node can otherwise destroy both primary and backup data.
 
-## Private single-node release before publication
+## Offline fallback with preloaded images
 
 For a staging node without published API or worker images, use the local renderer below. It leaves the GitOps configuration untouched. Use a new namespace on the intended single-node k3s cluster with Argo Rollouts installed. Keep Argo CD reconciliation for this application disabled until its repository and release images exist. PostgreSQL, Prometheus and Grafana images still require registry access or separate imports.
 

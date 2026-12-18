@@ -65,6 +65,14 @@ def test_live_release_is_reproducible_and_scoped(tmp_path):
     assert all("*" not in item for item in allowed)
     render = subprocess.check_output(["kubectl", "kustomize", source["path"]])
     manifests = list(yaml.safe_load_all(render))
+    mlflow = next(
+        obj
+        for obj in manifests
+        if obj["kind"] == "Deployment" and obj["metadata"]["name"] == "mlflow"
+    )
+    server = mlflow["spec"]["template"]["spec"]["containers"][0]
+    settings = {var["name"]: var.get("value") for var in server["env"]}
+    assert settings["MLFLOW_SERVER_ENABLE_JOB_EXECUTION"] == "false"
     for item in manifests:
         assert item["metadata"]["namespace"] == "driftwatt"
         assert (item["apiVersion"].rpartition("/")[0], item["kind"]) in allowed

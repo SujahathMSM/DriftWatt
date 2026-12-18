@@ -86,6 +86,9 @@ spec:
           ports: [{containerPort: 5000}]
           image: driftwatt-worker
           securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          # Kubernetes CronJobs own training. MLflow serves tracking and registry requests.
+          env:
+            - {name: MLFLOW_SERVER_ENABLE_JOB_EXECUTION, value: "false"}
           command: [python, -m, mlflow, server]
           args:
             - --host=0.0.0.0

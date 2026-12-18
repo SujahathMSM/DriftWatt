@@ -3,6 +3,7 @@
 import argparse
 import copy
 import json
+import re
 import shlex
 import subprocess
 import time
@@ -70,7 +71,14 @@ def main() -> None:
     parser.add_argument("--context", required=True, help="Exact kubectl context for the drill")
     parser.add_argument("--ssh-docker", help="Trusted SSH destination running driftwatt-k3s")
     parser.add_argument("--host-key-alias", help="Existing SSH known_hosts identity")
+    parser.add_argument(
+        "--candidate-image", help="Optional verified GHCR API image pinned by digest"
+    )
     options = parser.parse_args()
+    if options.candidate_image is not None and not re.fullmatch(
+        r"ghcr\.io/sujahathmsm/driftwatt-api@sha256:[0-9a-f]{64}", options.candidate_image
+    ):
+        parser.error("Use a full DriftWatt API digest from the verified release")
     context = options.context
     command = ["kubectl", "--context", context, "-n", NS, "--request-timeout=15s"]
     name = "dw-drill-" + uuid.uuid4().hex[:8]
@@ -145,6 +153,10 @@ def main() -> None:
         stable = initial["stableRS"]
         print("Stable", stable, flush=True)
         candidate = copy.deepcopy(stable_template)
+        if options.candidate_image:
+            (api,) = [c for c in candidate["spec"]["containers"] if c["name"] == "api"]
+            api.update(image=options.candidate_image, imagePullPolicy="IfNotPresent")
+            print("Candidate", api["image"], flush=True)
         candidate["metadata"]["annotations"] = {"driftwatt.invalid/probe": "reject"}
         execute(
             "patch",
@@ -165,8 +177,9 @@ def main() -> None:
             )
             and run.get("status", {}).get("phase") == "Failed"
             and any(
-                m["phase"] == "Failed" and "ready" in str(m.get("value", ""))
+                m["phase"] == "Failed" and m.get("value") in ("ready", '"ready"')
                 for metric in run["status"].get("metricResults", [])
+                if metric.get("name") == "database-readiness"
                 for m in metric.get("measurements", [])
             )
         ]
