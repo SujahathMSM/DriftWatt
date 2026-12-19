@@ -1,0 +1,296 @@
+{
+  "Metadata": {},
+  "Parameters": [
+    {
+      "Name": "Revision",
+      "Type": "String"
+    },
+    {
+      "Name": "DataSha",
+      "Type": "String"
+    },
+    {
+      "Name": "ImageUri",
+      "Type": "String"
+    }
+  ],
+  "Steps": [
+    {
+      "Arguments": {
+        "AppSpecification": {
+          "ContainerEntrypoint": [
+            "python",
+            "/opt/program/job.py",
+            "process"
+          ],
+          "ImageUri": {
+            "Get": "Parameters.ImageUri"
+          }
+        },
+        "Environment": {
+          "INPUT_SHA256": {
+            "Get": "Parameters.DataSha"
+          },
+          "SOURCE_REVISION": {
+            "Get": "Parameters.Revision"
+          }
+        },
+        "NetworkConfig": {
+          "EnableNetworkIsolation": true
+        },
+        "ProcessingInputs": [
+          {
+            "AppManaged": false,
+            "InputName": "input",
+            "S3Input": {
+              "LocalPath": "/opt/ml/processing/input",
+              "S3CompressionType": "None",
+              "S3DataDistributionType": "FullyReplicated",
+              "S3DataType": "S3Prefix",
+              "S3InputMode": "File",
+              "S3Uri": "s3://driftwatt-lab-000000000000-us-east-1/ml/input/"
+            }
+          }
+        ],
+        "ProcessingOutputConfig": {
+          "Outputs": [
+            {
+              "AppManaged": false,
+              "OutputName": "train",
+              "S3Output": {
+                "LocalPath": "/opt/ml/processing/train",
+                "S3UploadMode": "EndOfJob",
+                "S3Uri": "s3://driftwatt-lab-000000000000-us-east-1/ml/train"
+              }
+            },
+            {
+              "AppManaged": false,
+              "OutputName": "validation",
+              "S3Output": {
+                "LocalPath": "/opt/ml/processing/validation",
+                "S3UploadMode": "EndOfJob",
+                "S3Uri": "s3://driftwatt-lab-000000000000-us-east-1/ml/validation"
+              }
+            },
+            {
+              "AppManaged": false,
+              "OutputName": "batch",
+              "S3Output": {
+                "LocalPath": "/opt/ml/processing/batch",
+                "S3UploadMode": "EndOfJob",
+                "S3Uri": "s3://driftwatt-lab-000000000000-us-east-1/ml/batch"
+              }
+            }
+          ]
+        },
+        "ProcessingResources": {
+          "ClusterConfig": {
+            "InstanceCount": 1,
+            "InstanceType": "ml.m5.large",
+            "VolumeSizeInGB": 5
+          }
+        },
+        "RoleArn": "arn:aws:iam::000000000000:role/driftwatt-lab-ml",
+        "StoppingCondition": {
+          "MaxRuntimeInSeconds": 300
+        }
+      },
+      "Name": "Process",
+      "Type": "Processing"
+    },
+    {
+      "Arguments": {
+        "AlgorithmSpecification": {
+          "EnableSageMakerMetricsTimeSeries": false,
+          "TrainingImage": {
+            "Get": "Parameters.ImageUri"
+          },
+          "TrainingInputMode": "File"
+        },
+        "EnableNetworkIsolation": true,
+        "InputDataConfig": [
+          {
+            "ChannelName": "train",
+            "DataSource": {
+              "S3DataSource": {
+                "S3DataDistributionType": "FullyReplicated",
+                "S3DataType": "S3Prefix",
+                "S3Uri": {
+                  "Get": "Steps.Process.ProcessingOutputConfig.Outputs['train'].S3Output.S3Uri"
+                }
+              }
+            }
+          }
+        ],
+        "OutputDataConfig": {
+          "S3OutputPath": "s3://driftwatt-lab-000000000000-us-east-1/ml/models"
+        },
+        "ProfilerConfig": {
+          "DisableProfiler": true
+        },
+        "ResourceConfig": {
+          "InstanceCount": 1,
+          "InstanceType": "ml.m5.large",
+          "VolumeSizeInGB": 5
+        },
+        "RoleArn": "arn:aws:iam::000000000000:role/driftwatt-lab-ml",
+        "StoppingCondition": {
+          "MaxRuntimeInSeconds": 300
+        }
+      },
+      "Name": "Train",
+      "Type": "Training"
+    },
+    {
+      "Arguments": {
+        "AppSpecification": {
+          "ContainerEntrypoint": [
+            "python",
+            "/opt/program/job.py",
+            "evaluate"
+          ],
+          "ImageUri": {
+            "Get": "Parameters.ImageUri"
+          }
+        },
+        "Environment": {
+          "INPUT_SHA256": {
+            "Get": "Parameters.DataSha"
+          },
+          "SOURCE_REVISION": {
+            "Get": "Parameters.Revision"
+          }
+        },
+        "NetworkConfig": {
+          "EnableNetworkIsolation": true
+        },
+        "ProcessingInputs": [
+          {
+            "AppManaged": false,
+            "InputName": "validation",
+            "S3Input": {
+              "LocalPath": "/opt/ml/processing/validation",
+              "S3CompressionType": "None",
+              "S3DataDistributionType": "FullyReplicated",
+              "S3DataType": "S3Prefix",
+              "S3InputMode": "File",
+              "S3Uri": {
+                "Get": "Steps.Process.ProcessingOutputConfig.Outputs['validation'].S3Output.S3Uri"
+              }
+            }
+          },
+          {
+            "AppManaged": false,
+            "InputName": "model",
+            "S3Input": {
+              "LocalPath": "/opt/ml/processing/model",
+              "S3CompressionType": "None",
+              "S3DataDistributionType": "FullyReplicated",
+              "S3DataType": "S3Prefix",
+              "S3InputMode": "File",
+              "S3Uri": {
+                "Get": "Steps.Train.ModelArtifacts.S3ModelArtifacts"
+              }
+            }
+          }
+        ],
+        "ProcessingOutputConfig": {
+          "Outputs": [
+            {
+              "AppManaged": false,
+              "OutputName": "report",
+              "S3Output": {
+                "LocalPath": "/opt/ml/processing/report",
+                "S3UploadMode": "EndOfJob",
+                "S3Uri": "s3://driftwatt-lab-000000000000-us-east-1/ml/report"
+              }
+            }
+          ]
+        },
+        "ProcessingResources": {
+          "ClusterConfig": {
+            "InstanceCount": 1,
+            "InstanceType": "ml.m5.large",
+            "VolumeSizeInGB": 5
+          }
+        },
+        "RoleArn": "arn:aws:iam::000000000000:role/driftwatt-lab-ml",
+        "StoppingCondition": {
+          "MaxRuntimeInSeconds": 300
+        }
+      },
+      "Name": "Evaluate",
+      "PropertyFiles": [
+        {
+          "FilePath": "metrics.json",
+          "OutputName": "report",
+          "PropertyFileName": "Metrics"
+        }
+      ],
+      "Type": "Processing"
+    },
+    {
+      "Arguments": {
+        "Conditions": [
+          {
+            "LeftValue": {
+              "Std:JsonGet": {
+                "Path": "passed",
+                "PropertyFile": {
+                  "Get": "Steps.Evaluate.PropertyFiles.Metrics"
+                }
+              }
+            },
+            "RightValue": 1,
+            "Type": "Equals"
+          }
+        ],
+        "ElseSteps": [
+          {
+            "Arguments": {
+              "ErrorMessage": "Candidate failed the development gate"
+            },
+            "Name": "Reject",
+            "Type": "Fail"
+          }
+        ],
+        "IfSteps": [
+          {
+            "Arguments": {
+              "InferenceSpecification": {
+                "Containers": [
+                  {
+                    "Environment": {},
+                    "Image": {
+                      "Get": "Parameters.ImageUri"
+                    },
+                    "ModelDataUrl": {
+                      "Get": "Steps.Train.ModelArtifacts.S3ModelArtifacts"
+                    }
+                  }
+                ],
+                "SupportedContentTypes": [
+                  "text/csv"
+                ],
+                "SupportedResponseMIMETypes": [
+                  "text/csv"
+                ],
+                "SupportedTransformInstanceTypes": [
+                  "ml.m5.large"
+                ]
+              },
+              "ModelApprovalStatus": "PendingManualApproval",
+              "ModelPackageGroupName": "driftwatt-lab",
+              "SkipModelValidation": "None"
+            },
+            "Name": "Register-RegisterModel",
+            "Type": "RegisterModel"
+          }
+        ]
+      },
+      "Name": "QualityGate",
+      "Type": "Condition"
+    }
+  ],
+  "Version": "2020-12-01"
+}

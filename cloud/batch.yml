@@ -1,0 +1,14 @@
+version: 0.2
+env:
+  shell: bash
+phases:
+  install:
+    runtime-versions:
+      python: "3.12"
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$REVISION" = "$EXPECTED_COMMIT"
+        python -m pip install boto3==1.45.5
+        python cloud/control.py batch

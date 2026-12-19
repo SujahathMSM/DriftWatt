@@ -57,3 +57,6 @@ kubeconfig.*
 *.onnx
 *.ubj
 *.npz
+*.tfvars.json
+*.tfplan.json
+crash.log

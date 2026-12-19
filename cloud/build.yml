@@ -1,0 +1,23 @@
+version: 0.2
+env:
+  shell: bash
+  exported-variables: [IMAGE_URI]
+phases:
+  install:
+    runtime-versions:
+      python: "3.12"
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$REVISION" = "$EXPECTED_COMMIT"
+        python -m unittest discover -s cloud/tests
+        docker build --provenance=false --platform linux/amd64 -t "$REPOSITORY:$REVISION" cloud/image
+        docker run --rm --network none --entrypoint python "$REPOSITORY:$REVISION" -c 'import xgboost, numpy, scipy'
+        registry="${REPOSITORY%%/*}"
+        aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
+        trap 'docker logout "$registry"' EXIT
+        docker push "$REPOSITORY:$REVISION"
+        digest=$(aws ecr describe-images --repository-name driftwatt-lab --image-ids imageTag="$REVISION" --query 'imageDetails[0].imageDigest' --output text)
+        [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+        export IMAGE_URI="$REPOSITORY@$digest"

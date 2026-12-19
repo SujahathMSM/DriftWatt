@@ -151,7 +151,7 @@ These development results exclude late weather. The separate final quarter was e
 - [GitHub Actions](https://github.com/SujahathMSM/DriftWatt/actions/workflows/verify.yml) verifies the code and smoke-tests both images. Manual [GHCR publication](https://github.com/SujahathMSM/DriftWatt/actions/runs/50344270267) and deployment are separate decisions. Argo CD reads the [digest-pinned release](deployment/release/kustomization.yaml) from Git.
 - The original private images remain available on the node for recovery. Local persistent volumes and backups share one host. External alert delivery and off-host recovery are pending.
 - The DVC pointer identifies 200 source files. Raw data and model weights stay out of Git. See [reproduction options](docs/reproduction.md) for a fresh run or an exact replay with the original files.
-- AWS pipeline work is planned. The current deployment uses no AWS resources.
+- [AWS rehearsal](docs/aws.md) ran SageMaker Local Mode in Docker, verified rejection and replayed 48 batch predictions. Terraform mock tests cover the V1 CodePipeline and budget. The managed run is pending. The live deployment uses no AWS resources.
 
 ## Data credits
 

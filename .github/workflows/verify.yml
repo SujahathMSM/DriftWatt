@@ -33,6 +33,7 @@ jobs:
           uv run --project ops --locked ruff check .
           uv run --project ops --locked ruff format --check .
           uv run --project ops --locked mypy src
+          python -m unittest discover -s cloud/tests
           kubectl kustomize deployment/k3s > /dev/null
           uv run --project ops --locked python scripts/audit_release.py
       - name: Isolated PostgreSQL and full forecasting lifecycle

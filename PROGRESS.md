@@ -1,12 +1,17 @@
 # DriftWatt progress
 
-Updated 18 December 2026 in Sri Lanka. The private k3s deployment and isolated canary rollback passed. Thirty consecutive scored days remain open.
+Updated 19 December 2026 in Sri Lanka. The private k3s deployment and isolated canary rollback passed. Thirty consecutive scored days remain open.
 
 ## Release preparation
 
 - The private base targets the imported Ubuntu images. The [release workflow](docs/release.md) builds on pull requests and main pushes. Publishing requires a manual run on main. The GitOps overlay uses the resulting digests.
 - See the [demo](docs/demo.md) for the architecture walkthrough, research registry, synthetic dashboard and API. The [replay guide](docs/reproduction.md) separates clean-checkout tests from exact historical reproduction.
 - Keep secrets, raw captures, artifacts and backups out of Git. The current trial uses local infrastructure. AWS remains a separate cost and teardown review.
+
+## Phase 8 · Local AWS rehearsal
+
+- [Runbook and results](docs/aws.md) cover the Docker replay, one-shot pipeline, cost assumptions, failure cases and teardown. The 672-row development fold produced MAE of 1,749.80 MW against weekly persistence at 2,168.29 MW. The rejection drill and 48 batch predictions passed.
+- Ten unit tests, five Terraform mock plans, four job definitions and thirteen control request shapes passed. A real budget, CodeConnection, registry version, managed batch, permissions and final billing checks still require a separately approved account run. No AWS resources were created.
 
 ## Operations and QA
 
@@ -68,4 +73,4 @@ The four snapshots are in ignored local storage. All were collected after the ap
 
 ## Next
 
-Check the first score from 00:45 London on 20 December, then track at least 30 consecutive scored targets. Verify a populated restore on independent storage. Review licensing before granting reuse rights. Keep AWS on hold for the separate cost and destroy review.
+Check the first score from 00:45 London on 20 December, then track at least 30 consecutive scored targets. Verify a populated restore on independent storage. Review licensing before granting reuse rights. Keep the managed AWS run paused for review. The local checks are complete.

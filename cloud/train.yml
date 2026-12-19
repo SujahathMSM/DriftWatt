@@ -1,0 +1,18 @@
+version: 0.2
+env:
+  shell: bash
+  exported-variables: [PACKAGE_ARN, SUMMARY]
+phases:
+  install:
+    runtime-versions:
+      python: "3.12"
+  build:
+    commands:
+      - |
+        set -euo pipefail
+        test "$REVISION" = "$EXPECTED_COMMIT"
+        python -m pip install boto3==1.45.5
+        python cloud/control.py train
+        PACKAGE_ARN=$(head -n 1 /tmp/driftwatt-result)
+        SUMMARY=$(tail -n 1 /tmp/driftwatt-result)
+        export PACKAGE_ARN SUMMARY
